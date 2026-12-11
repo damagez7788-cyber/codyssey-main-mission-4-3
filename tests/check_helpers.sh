@@ -11,7 +11,8 @@ done
 printf 'QA active only\n' > "$LOG_DIR/monitor-warn.log"
 truncate -s 9999995 "$LOG_DIR/monitor.log"
 append_log "$LOG_DIR/monitor.log" 'QA boundary line'
-[[ $(stat -c %s "$LOG_DIR/monitor.log.1") -eq 9999995 ]]
+archive_bytes=$(stat -c %s "$LOG_DIR/monitor.log.1")
+[[ $archive_bytes -eq 9999995 ]]
 [[ $(stat -c %s "$LOG_DIR/monitor.log") -lt 10000000 ]]
 rotate
 count=$(find "$LOG_DIR" -maxdepth 1 -regextype posix-extended -type f -regex '.*/monitor(-warn)?\.log(\.[1-9])?' | wc -l)
@@ -22,5 +23,5 @@ if greater 10 10;then exit 1;fi
 greater 10.01 10
 if greater 80 80;then exit 1;fi
 greater 80.01 80
-printf 'HELPER_CHECKS_PASSED count=%s active_bytes=%s archive_bytes=%s\n' "$count" "$(stat -c %s "$LOG_DIR/monitor.log")" "$(stat -c %s "$LOG_DIR/monitor.log.1")"
+printf 'HELPER_CHECKS_PASSED count=%s active_bytes=%s archive_bytes=%s\n' "$count" "$(stat -c %s "$LOG_DIR/monitor.log")" "$archive_bytes"
 printf 'Only helper fixtures were tested; official agent normal/cron/load scenarios remain unverified.\n'
