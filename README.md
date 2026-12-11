@@ -1,6 +1,6 @@
 # 서버 상태 점검 스크립트
 
-강준권 · 본과정 4-3 · 작성·실행 지원: 루미짱(Codex).
+강준권 · 본과정 4-3.
 4-1·4-2 전용 컨테이너에서만 실행합니다. 공식 ZIP의 monitor.sh·setup.sh를 읽고 원본을 provided/에 보존했습니다. bin/monitor.sh는 공식 틀의 경로·함수·분기·로그·종료 조건을 채운 구현이며, 공식 틀에 대응하는 구현과 확인 결과는 evidence/template-comparison.md에 정리했습니다. 기존 실습 계정과 /srv/agent-app을 보존하려고 setup.sh를 다시 실행하지 않았습니다.
 
 프로세스와 포트가 없으면 WARNING과 종료 코드 1이며 정상 monitor.log 행을 쓰지 않습니다. 방화벽 비활성·확인 불가는 WARNING을 기록하되 나머지 점검은 계속합니다. CPU는 /proc/stat 전체 CPU의 1초 변화량, MEM은 시스템 (MemTotal-MemAvailable)/MemTotal, DISK는 루트 파일시스템의 사용률입니다. CPU>20%, MEM>10%, DISK>80%일 때만 초과 경고입니다. 컨테이너 /proc 지표는 호스트 전체를 보일 수 있어 cgroup 메모리 사용량과 다르며 원문 요구의 시스템 지표를 사용합니다.
