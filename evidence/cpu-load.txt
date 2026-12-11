@@ -1,0 +1,17 @@
+set -euo pipefail
+yes >/dev/null & p1=$!
+yes >/dev/null & p2=$!
+trap 'kill "$p1" "$p2" 2>/dev/null || true' EXIT
+for n in {1..4};do /srv/agent-app/bin/monitor.sh;done
+tail -n 5 /var/log/agent-app/monitor.log
+
+--- 실제 출력 ---
+[2026-12-11 00:16:39] [WARNING] CPU 25.43% > 20%
+[2026-12-11 00:16:40] [WARNING] CPU 25.43% > 20%
+[2026-12-11 00:16:42] [WARNING] CPU 25.15% > 20%
+[2026-12-11 00:16:43] [WARNING] CPU 26.32% > 20%
+[2026-12-11 00:16:33] PID:41 CPU:5.03% MEM:10.89% DISK_USED:1%
+[2026-12-11 00:16:39] PID:1639 CPU:25.43% MEM:8.48% DISK_USED:1%
+[2026-12-11 00:16:40] PID:1639 CPU:25.43% MEM:8.77% DISK_USED:1%
+[2026-12-11 00:16:42] PID:1639 CPU:25.15% MEM:8.72% DISK_USED:1%
+[2026-12-11 00:16:43] PID:1639 CPU:26.32% MEM:8.96% DISK_USED:1%

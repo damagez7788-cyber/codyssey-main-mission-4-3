@@ -1,0 +1,2 @@
+HELPER_CHECKS_PASSED count=10 active_bytes=17 archive_bytes=9999995
+Only helper fixtures were tested; official agent normal/cron/load scenarios remain unverified.

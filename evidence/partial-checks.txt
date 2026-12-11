@@ -1,0 +1,18 @@
+$ docker exec codyssey-main-linux-20261211 bash -n /tmp/codyssey-monitor.sh
+
+exit=0
+
+$ docker exec -u learner codyssey-main-linux-20261211 sudo install -o agent-dev -g agent-core -m 750 /tmp/codyssey-monitor.sh /srv/agent-app/bin/monitor.sh
+
+exit=0
+
+$ docker exec -u agent-admin codyssey-main-linux-20261211 bash /tmp/check-monitor-helpers.sh
+HELPER_CHECKS_PASSED count=10 active_bytes=17 archive_bytes=9999995
+Only helper fixtures were tested; official agent normal/cron/load scenarios remain unverified.
+
+exit=0
+
+$ docker exec -u agent-admin codyssey-main-linux-20261211 /srv/agent-app/bin/monitor.sh
+[2026-12-10 17:48:24] [WARNING] agent process not found
+
+exit=1

@@ -1,0 +1,17 @@
+set -euo pipefail
+mapfile -t pids < <(pgrep -u agent-admin -f '^/srv/agent-app/agent-app-linux-x86$')
+kill -TERM "${pids[@]}"
+for n in {1..30};do pgrep -u agent-admin -f '^/srv/agent-app/agent-app-linux-x86$' >/dev/null || break;sleep .1;done
+before=$(wc -l < /var/log/agent-app/monitor.log)
+set +e
+/srv/agent-app/bin/monitor.sh
+code=$?
+set -e
+after=$(wc -l < /var/log/agent-app/monitor.log)
+printf 'monitor_exit=%s normal_before=%s normal_after=%s
+' "$code" "$before" "$after"
+[[ $code -eq 1 && $before -eq $after ]]
+
+--- 실제 출력 ---
+[2026-12-11 00:16:36] [WARNING] agent process not found
+monitor_exit=1 normal_before=2 normal_after=2

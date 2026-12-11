@@ -1,0 +1,21 @@
+Status: active
+Logging: on (low)
+Default: deny (incoming), allow (outgoing), deny (routed)
+New profiles: skip
+
+To                         Action      From
+--                         ------      ----
+20022/tcp                  ALLOW IN    Anywhere                  
+15034/tcp                  ALLOW IN    Anywhere                  
+20022/tcp (v6)             ALLOW IN    Anywhere (v6)             
+15034/tcp (v6)             ALLOW IN    Anywhere (v6)             
+
+port 20022
+permitrootlogin no
+LISTEN 0      1      0.0.0.0:15034 0.0.0.0:*
+LISTEN 0      128    0.0.0.0:20022 0.0.0.0:*
+LISTEN 0      128       [::]:20022    [::]:*
+* * * * * /srv/agent-app/bin/monitor.sh
+750 agent-dev:agent-core /srv/agent-app/bin/monitor.sh
+[2026-12-11 00:17:02] PID:1639 CPU:5.85% MEM:9.55% DISK_USED:1%
+[2026-12-11 00:25:45] PID:2416 CPU:2.86% MEM:8.15% DISK_USED:1%

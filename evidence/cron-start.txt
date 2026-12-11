@@ -1,0 +1,13 @@
+set -euo pipefail
+sudo service cron start
+sudo -u agent-admin bash -c 'crontab -l > /tmp/codyssey-cron-before.txt 2>/dev/null || true; { cat /tmp/codyssey-cron-before.txt; grep -Fqx "* * * * * /srv/agent-app/bin/monitor.sh" /tmp/codyssey-cron-before.txt || echo "* * * * * /srv/agent-app/bin/monitor.sh"; } | crontab -'
+sudo -u agent-admin crontab -l
+date -u '+cron_begin_utc=%Y-%m-%dT%H:%M:%SZ'
+sudo wc -l /var/log/agent-app/monitor.log
+
+--- 실제 출력 ---
+ * Starting periodic command scheduler cron
+   ...done.
+* * * * * /srv/agent-app/bin/monitor.sh
+cron_begin_utc=2026-12-11T00:16:44Z
+6 /var/log/agent-app/monitor.log
