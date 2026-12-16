@@ -7,6 +7,26 @@
 
 정상 행은 `[YYYY-MM-DD HH:MM:SS] PID:... CPU:..% MEM:..% DISK_USED:..%`이며 app 전체 이름을 pgrep -f로 찾아 15자 이름 제한을 피합니다. 로그는 /var/log/agent-app의 monitor.log와 monitor-warn.log만 사용합니다. 한 줄을 추가하면 10MB(10,000,000바이트)를 넘게 될 경우 추가 전에 회전하고 두 활성 파일을 포함해 최대 10개를 유지하도록 오래된 회전본만 정리합니다. 두 활성 파일과 회전본을 합쳐 10개를 넘지 않게 관리하며 다른 앱의 파일은 정리하지 않습니다.
 
+## 과제 목표와 확인 위치
+
+아래는 과제에서 연습하는 내용을 구현과 실행 기록에 연결한 설명입니다. 각 항목 끝에서 평가자에게 보여줄 자료를 바로 열 수 있습니다.
+
+### 1. 정상 상태와 경고를 다르게 기록하기
+
+앱 프로세스와 수신 포트를 먼저 확인합니다. 앱이 중지돼 있으면 경고를 기록하고 정상 기록을 남기지 않습니다. 실행 중에는 CPU·메모리·디스크 수치를 읽어 기준 초과를 판단합니다.
+
+**평가자에게 보여줄 곳**
+
+앱 중지 기록과 CPU 부하 기록을 비교합니다. [점검 스크립트](https://github.com/damagez7788-cyber/codyssey-main-mission-4-3/blob/main/bin/monitor.sh) · [앱 중지](https://github.com/damagez7788-cyber/codyssey-main-mission-4-3/blob/main/evidence/app-stopped.txt#L15-L17) · [CPU 경고](https://github.com/damagez7788-cyber/codyssey-main-mission-4-3/blob/main/evidence/cpu-load.txt#L8-L12)
+
+### 2. 예약 실행과 로그 관리
+
+cron은 정해진 시간에 명령을 실행합니다. 전용 컨테이너에서 예약 후 실제로 로그가 추가되는지 확인했고, 로그가 커지면 새 파일로 넘어가도록 회전 조건을 확인했습니다.
+
+**평가자에게 보여줄 곳**
+
+예약 목록과 실행 시각, 로그 회전 검증 결과를 보여줍니다. [실제 cron 기록](https://github.com/damagez7788-cyber/codyssey-main-mission-4-3/blob/main/evidence/cron-after.txt#L1-L8) · [회전과 경계값 검사](https://github.com/damagez7788-cyber/codyssey-main-mission-4-3/blob/main/evidence/helper-checks.txt)
+
 ```sh
 sudo install -o agent-dev -g agent-core -m 750 bin/monitor.sh /srv/agent-app/bin/monitor.sh
 sudo -u agent-admin /srv/agent-app/bin/monitor.sh
