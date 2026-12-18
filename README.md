@@ -9,23 +9,77 @@
 
 ## 과제 목표와 확인 위치
 
-아래는 과제에서 연습하는 내용을 구현과 실행 기록에 연결한 설명입니다. 각 항목 끝에서 평가자에게 보여줄 자료를 바로 열 수 있습니다.
+점검 스크립트가 앱의 실행 상태와 컴퓨터의 자원 사용량을 확인한 뒤 무엇을 기록하고 언제 멈추는지 실제 로그로 확인합니다.
 
-### 1. 정상 상태와 경고를 다르게 기록하기
+### 1. 실행 중인 프로그램과 자원 사용량을 한 줄로 기록하기
 
-앱 프로세스와 수신 포트를 먼저 확인합니다. 앱이 중지돼 있으면 경고를 기록하고 정상 기록을 남기지 않습니다. 실행 중에는 CPU·메모리·디스크 수치를 읽어 기준 초과를 판단합니다.
+**셸 스크립트**는 터미널 명령을 정해진 순서로 실행하는 파일입니다. `pgrep`으로 앱의 프로세스 번호(PID)를 찾고 `ss`로 15034 포트가 요청을 기다리는지 확인합니다. 이어 CPU·메모리·디스크 사용률을 계산합니다.
 
-**평가자에게 보여줄 곳**
+**구현 내용 및 확인 방법**
 
-앱 중지 기록과 CPU 부하 기록을 비교합니다. [점검 스크립트](https://github.com/damagez7788-cyber/codyssey-main-mission-4-3/blob/main/bin/monitor.sh) · [앱 중지](https://github.com/damagez7788-cyber/codyssey-main-mission-4-3/blob/main/evidence/app-stopped.txt#L15-L17) · [CPU 경고](https://github.com/damagez7788-cyber/codyssey-main-mission-4-3/blob/main/evidence/cpu-load.txt#L8-L12)
+CPU는 1초 간격으로 읽은 시스템 전체의 시간 차이로 구합니다. 메모리는 전체와 사용 가능한 양을 비교하고 디스크는 루트 파일 시스템을 확인합니다. 일반 로그 한 줄에서 시각, PID, 세 사용률을 차례로 읽습니다.
 
-### 2. 예약 실행과 로그 관리
+**관련 소스코드**
 
-cron은 정해진 시간에 명령을 실행합니다. 전용 컨테이너에서 예약 후 실제로 로그가 추가되는지 확인했고, 로그가 커지면 새 파일로 넘어가도록 회전 조건을 확인했습니다.
+- [실행 상태와 사용량 수집 · `bin/monitor.sh` 44~56줄](https://github.com/damagez7788-cyber/codyssey-main-mission-4-3/blob/main/bin/monitor.sh#L44-L56)
+- [일반 로그 출력 · `bin/monitor.sh` 61~66줄](https://github.com/damagez7788-cyber/codyssey-main-mission-4-3/blob/main/bin/monitor.sh#L61-L66)
+- [시각별 관측값 · `evidence/cron-after.txt` 4~8줄](https://github.com/damagez7788-cyber/codyssey-main-mission-4-3/blob/main/evidence/cron-after.txt#L4-L8)
 
-**평가자에게 보여줄 곳**
+### 2. 실패로 종료하는 조건과 경고만 남기는 조건
 
-예약 목록과 실행 시각, 로그 회전 검증 결과를 보여줍니다. [실제 cron 기록](https://github.com/damagez7788-cyber/codyssey-main-mission-4-3/blob/main/evidence/cron-after.txt#L1-L8) · [회전과 경계값 검사](https://github.com/damagez7788-cyber/codyssey-main-mission-4-3/blob/main/evidence/helper-checks.txt)
+앱 프로세스가 없거나 포트가 열리지 않으면 기본 서비스 조건이 충족되지 않아 경고를 남기고 종료 코드 1로 끝냅니다. 방화벽 상태를 확인할 수 없거나 CPU 20%, 메모리 10%, 디스크 80%를 각각 초과하면 경고를 남기고 나머지 측정은 계속합니다.
+
+**구현 내용 및 확인 방법**
+
+앱 중지 실험에서는 `monitor_exit=1`이고 일반 로그가 2행에서 늘지 않았습니다. CPU 부하 실험에서는 26.32%가 경고로 남으면서 같은 시각의 자원 값도 일반 로그에 기록됐습니다. 기준과 정확히 같은 값은 초과에 포함하지 않습니다.
+
+**관련 소스코드**
+
+- [중단과 경고 분기 · `bin/monitor.sh` 57~66줄](https://github.com/damagez7788-cyber/codyssey-main-mission-4-3/blob/main/bin/monitor.sh#L57-L66)
+- [앱 중지 결과 · `evidence/app-stopped.txt` 15~17줄](https://github.com/damagez7788-cyber/codyssey-main-mission-4-3/blob/main/evidence/app-stopped.txt#L15-L17)
+- [CPU 경고 기록 · `evidence/cpu-load.txt` 8~12줄](https://github.com/damagez7788-cyber/codyssey-main-mission-4-3/blob/main/evidence/cpu-load.txt#L8-L12)
+
+### 3. 매분 자동 점검을 예약하고 실제 실행 확인하기
+
+**cron**은 정해 둔 시간에 명령을 실행하는 예약 도구입니다. 실행 계정의 예약표에 별표 다섯 개와 스크립트의 전체 경로를 등록해 매분 점검하도록 했습니다. 예약 실행은 터미널과 환경이 다를 수 있어 경로와 필요한 설정도 스크립트에 적었습니다.
+
+**구현 내용 및 확인 방법**
+
+예약표의 첫 줄을 읽고 이전 기록과 다음 분의 로그를 비교합니다. 00시 16분 44초에 6행이던 파일에 00시 17분 02초 기록이 추가돼 7행이 됐습니다. 등록과 실제 실행을 구분해서 확인할 수 있습니다.
+
+**관련 소스코드**
+
+- [실행 환경 · `bin/monitor.sh` 4~8줄](https://github.com/damagez7788-cyber/codyssey-main-mission-4-3/blob/main/bin/monitor.sh#L4-L8)
+- [예약 전후 비교 · `docs/worklog.md` 18~20줄](https://github.com/damagez7788-cyber/codyssey-main-mission-4-3/blob/main/docs/worklog.md?plain=1#L18-L20)
+- [예약식과 추가된 행 · `evidence/cron-after.txt` 1~8줄](https://github.com/damagez7788-cyber/codyssey-main-mission-4-3/blob/main/evidence/cron-after.txt#L1-L8)
+
+### 4. 로그 크기와 보관 개수를 제한하는 이유
+
+매분 쌓이는 기록을 계속 보관하면 디스크가 가득 차 새 기록을 쓰기 어려워집니다. 다음 줄을 추가하면 파일이 10,000,000바이트를 넘는 경우 기존 파일에 번호를 붙이고 새 파일에 기록합니다. 일반·경고 로그와 보관본을 합해 최대 10개를 유지합니다.
+
+**구현 내용 및 확인 방법**
+
+번호를 붙여 옮기는 부분과 오래된 보관본을 정리하는 부분을 확인합니다. 별도 시험 파일에서 `count=10`과 현재 파일·보관 파일의 크기를 대조했습니다. 운영 중인 앱의 다른 로그는 정리 대상에서 제외했습니다.
+
+**관련 소스코드**
+
+- [크기 계산과 파일 교체 · `bin/monitor.sh` 10~20줄](https://github.com/damagez7788-cyber/codyssey-main-mission-4-3/blob/main/bin/monitor.sh#L10-L20)
+- [최대 개수 관리 · `bin/monitor.sh` 33~43줄](https://github.com/damagez7788-cyber/codyssey-main-mission-4-3/blob/main/bin/monitor.sh#L33-L43)
+- [시험용 파일 검사 · `evidence/helper-checks.txt` 1줄](https://github.com/damagez7788-cyber/codyssey-main-mission-4-3/blob/main/evidence/helper-checks.txt#L1)
+
+### 5. 스크립트 작성자와 실행 계정이 다를 때 필요한 권한
+
+스크립트 소유자는 `agent-dev`이고 예약 실행 계정은 `agent-admin`입니다. 파일 권한 750은 소유자에게 읽기·쓰기·실행을, 같은 그룹에는 읽기·실행을 허용하고 그 외에는 접근을 허용하지 않습니다. 실행 계정은 `agent-core` 그룹을 통해 스크립트를 실행합니다.
+
+**구현 내용 및 확인 방법**
+
+실행 계정이 상위 경로를 통과하고 로그 폴더에 쓸 수 있는지도 확인합니다. 방화벽 상태 조회는 비밀번호 입력을 기다리지 않도록 `sudo -n`으로 실행합니다. 권한이 없어 상태 조회가 실패해도 경고가 기록됩니다.
+
+**관련 소스코드**
+
+- [설치 소유자와 실행 계정 · `docs/worklog.md` 11줄](https://github.com/damagez7788-cyber/codyssey-main-mission-4-3/blob/main/docs/worklog.md?plain=1#L11)
+- [실행 계정과 로그 폴더 검사 · `bin/monitor.sh` 4~9줄](https://github.com/damagez7788-cyber/codyssey-main-mission-4-3/blob/main/bin/monitor.sh#L4-L9)
+- [방화벽 상태 조회 · `bin/monitor.sh` 47줄](https://github.com/damagez7788-cyber/codyssey-main-mission-4-3/blob/main/bin/monitor.sh#L47)
 
 ```sh
 sudo install -o agent-dev -g agent-core -m 750 bin/monitor.sh /srv/agent-app/bin/monitor.sh
